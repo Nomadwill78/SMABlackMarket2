@@ -207,8 +207,8 @@ const App: React.FC = () => {
         {isLoading && (
             <div className="flex flex-col items-center justify-center py-20 animate-fade-in">
                 <Loader2 size={40} className="text-indigo-600 animate-spin mb-4" />
-                <h3 className="text-lg font-medium text-slate-600">Syncing with Federal Databases...</h3>
-                <p className="text-sm text-slate-400">Fetching latest census and BLS employment figures for {availableRegions.find(r => r.id === regionId)?.name}.</p>
+                <h3 className="text-lg font-medium text-slate-600">Loading sample data...</h3>
+                <p className="text-sm text-slate-400">Preparing illustrative figures for {availableRegions.find(r => r.id === regionId)?.name}. These are sample values, not a live government feed.</p>
             </div>
         )}
 

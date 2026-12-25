@@ -47,6 +47,9 @@ async function fetchJson(url: string, init?: RequestInit): Promise<any> {
   try {
     const res = await fetch(url, { ...init, signal: ctrl.signal });
     const text = await res.text();
+    if (/<title>\s*Missing Key\s*<\/title>/i.test(text) || /Invalid Key/i.test(text.slice(0, 400))) {
+      throw new Error('KEY: the Census Bureau API requires an API key for data requests; set CENSUS_API_KEY in Vercel');
+    }
     if (!res.ok) throw new Error(`${res.status} ${text.slice(0, 160)}`);
     try {
       return JSON.parse(text);
@@ -108,8 +111,11 @@ async function s2301Vars(year: number, dataset: 'acs1' | 'acs5'): Promise<S2301V
   const find = (measure: RegExp, group: RegExp) => {
     const hit = Object.entries(vars).find(([name, v]) => {
       if (!name.endsWith('E')) return false;
-      const parts = v.label.split('!!').map(s => s.trim().replace(/:$/, ''));
-      return parts[0] === 'Estimate'
+      // Labels look like "Estimate!!Unemployment rate!!...!!Black or African American alone";
+      // older years put the measure first ("Unemployment rate!!Estimate!!...").
+      const parts = v.label.split(/!!|; | - /).map(s => s.trim().replace(/:$/, ''));
+      return parts.includes('Estimate')
+        && !parts.some(p => /Margin of Error/i.test(p))
         && parts.some(p => measure.test(p))
         && parts.some(p => /RACE AND HISPANIC OR LATINO ORIGIN/i.test(p))
         && group.test(parts[parts.length - 1]);
@@ -282,7 +288,8 @@ async function settle<T>(label: string, p: Promise<T>, errors: string[]): Promis
 }
 
 export async function buildMemphisLive(): Promise<LiveMemphisResponse> {
-  const errors: string[] = [];
+  const rawErrors: string[] = [];
+  const errors = rawErrors;
   const out: LiveMemphisResponse = { fetchedAt: new Date().toISOString(), errors };
   const thisYear = new Date().getUTCFullYear();
 
@@ -370,6 +377,12 @@ export async function buildMemphisLive(): Promise<LiveMemphisResponse> {
   const bls = await blsTask;
   if (bls) out.metroJobs = bls;
 
+  // One clear message instead of a dozen identical "missing key" lines.
+  const keyErrs = rawErrors.filter(e => e.includes('KEY:'));
+  if (keyErrs.length) {
+    const rest = rawErrors.filter(e => !e.includes('KEY:') && !/no usable year found/.test(e));
+    out.errors = ['Census: the Census Bureau API requires an API key for data requests. Add CENSUS_API_KEY in Vercel and redeploy.', ...rest];
+  }
   return out;
 }
 
@@ -380,9 +393,12 @@ export async function GET(): Promise<Response> {
     status: anyData ? 200 : 502,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      // Cache at Vercel's edge for a day; serve the cached copy for up to a week while refreshing.
+      // Full answer: cached at Vercel's edge for a day, served for up to a week while refreshing.
       // Failed pulls are cached briefly so a temporary outage clears quickly.
-      'Cache-Control': anyData ? 'public, s-maxage=86400, stale-while-revalidate=604800' : 'public, s-maxage=300',
+      // A partial answer (some source down) is cached for an hour only.
+      'Cache-Control': !anyData ? 'public, s-maxage=300'
+        : body.unemployment && body.income && body.metroJobs ? 'public, s-maxage=86400, stale-while-revalidate=604800'
+        : 'public, s-maxage=3600',
     },
   });
 }

@@ -175,11 +175,17 @@ export function mergeMemphisLive(base: RegionDataBundle, live: LiveMemphisRespon
     liveSeries,
     sampleItems: [
       ...SAMPLE_ITEMS,
+      ...(!live.unemployment ? ['Unemployment and participation by race (Census)'] : []),
+      ...(!live.income ? ['Median household income by race (Census)'] : []),
+      ...(!live.homeownership ? ['Homeownership by race (Census)'] : []),
+      ...(!live.trends?.unemployment && !live.trends?.income ? ['Unemployment and income trend charts (Census)'] : []),
       ...(!live.business ? ['Black business ownership share'] : []),
       ...(!live.hotspots ? ['Neighborhood hotspots'] : []),
       ...(!live.metroJobs ? ['Metro jobs and unemployment (BLS)'] : []),
     ],
-    note: live.errors.length ? `${live.errors.length} source(s) could not be reached; those figures show sample values.` : undefined,
+    note: live.errors.some(e => e.includes('requires an API key'))
+      ? 'Census Bureau figures are waiting on a free Census API key. Until it is added, those cards show sample values.'
+      : live.errors.length ? `${live.errors.length} source(s) could not be reached; those figures show sample values.` : undefined,
   };
   b.lastUpdated = live.fetchedAt;
   return b;

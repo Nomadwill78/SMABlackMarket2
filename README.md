@@ -15,7 +15,7 @@
 | Homeownership rate by race | U.S. Census Bureau, ACS 1-Year | B25003B, B25003H |
 | Population, Black share | U.S. Census Bureau, ACS 1-Year | B01003, B02001 |
 | National Black benchmarks (unemployment, income, homeownership) | ACS 1-Year, United States | same tables |
-| Unemployment and income trend charts | ACS 1-Year, 2015 to latest (no 2020 release) | same tables |
+| Unemployment and income trend charts | ACS 1-Year, 2018 to latest (no 2020 release) | same tables |
 | Black-owned share of employer businesses | U.S. Census Bureau, Annual Business Survey | `abscs`, FIRMPDEMP |
 | Neighborhood hotspots (ZIP 38114, ZIP 38116, Germantown city) | U.S. Census Bureau, ACS 5-Year | B01003, B19013, B25003, B23025 |
 | Metro unemployment rate and total nonfarm jobs, all workers | U.S. Bureau of Labor Statistics | LAUS `LAUMT473282000000003`, CES `SMU47328200000000001` |

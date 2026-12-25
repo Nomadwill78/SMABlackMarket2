@@ -297,8 +297,9 @@ export async function buildMemphisLive(): Promise<LiveMemphisResponse> {
   const years: number[] = [];
   for (let y = FIRST_TREND_YEAR; y <= thisYear; y++) if (y !== 2020) years.push(y);
   const acsTask = Promise.all(years.map(y => acsYear(y, MSA_GEO).catch(e => {
-    // Years that are not yet released return 404; only report other failures.
-    if (!/^404/.test(String(e?.message))) errors.push(`ACS ${y}: ${e?.message ?? e}`);
+    // Years that are not released yet (404) and pre-2018 tables laid out differently are skipped quietly.
+    const msg = String(e?.message);
+    if (!/^404/.test(msg) && !(y < 2018 && /no variable for/.test(msg))) errors.push(`ACS ${y}: ${e?.message ?? e}`);
     return null;
   })));
   const absTask = Promise.all([thisYear - 1, thisYear - 2, thisYear - 3, thisYear - 4, thisYear - 5].map(y => absYear(y).catch(() => null)));

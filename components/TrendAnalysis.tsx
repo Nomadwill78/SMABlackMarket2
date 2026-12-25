@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { HistoricalTrend } from '../types';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { TrendingUp, Calendar, ArrowRight } from 'lucide-react';
+import SourceBadge from './SourceBadge';
 
 interface TrendAnalysisProps {
   trends: HistoricalTrend[];
@@ -27,7 +28,7 @@ const TrendAnalysis: React.FC<TrendAnalysisProps> = ({ trends }) => {
     if (activeTrend.unit === '$') {
         return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(val);
     }
-    return `${val}%`;
+    return `${Math.round(val * 10) / 10}%`;
   };
 
   const CustomTooltip = ({ active, payload, label }: any) => {
@@ -65,9 +66,13 @@ const TrendAnalysis: React.FC<TrendAnalysisProps> = ({ trends }) => {
          <div>
             <div className="flex items-center gap-2 mb-1">
                 <Calendar className="text-indigo-600" size={20} />
-                <h2 className="text-lg font-bold text-slate-800">Historical Gap Analysis (2015-2024)</h2>
+                <h2 className="text-lg font-bold text-slate-800">Historical Gap Analysis ({startYear.year}-{endYear.year})</h2>
+                <SourceBadge provenance={activeTrend.provenance} />
             </div>
             <p className="text-sm text-slate-500">Tracking the structural trajectory over the last decade.</p>
+            {activeTrend.provenance?.live && (
+              <p className="text-xs text-slate-500 mt-1">Source: {activeTrend.provenance.source}. No 2020 point: the Census Bureau did not release standard 1-year data for 2020.</p>
+            )}
          </div>
 
          <div className="flex items-center gap-2">

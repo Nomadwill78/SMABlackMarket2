@@ -1,31 +1,33 @@
 import { RegionDataBundle } from '../types';
 import { REGION_DB } from '../constants';
+import { fetchMemphisLive, mergeMemphisLive, unavailableMemphis } from './liveMemphis';
 
 export class EconomicDataService {
   /**
-   * Simulates fetching data from external government APIs.
-   * In production, this would call endpoints like:
-   * - BLS: https://api.bls.gov/publicAPI/v2/timeseries/data/
-   * - Census: https://api.census.gov/data/
+   * Memphis: sample bundle overlaid with live Census Bureau and BLS figures
+   * from /api/memphis-live (a Vercel serverless function). Any figure the
+   * live service can't supply keeps its sample value and is labelled sample.
+   * Other regions: illustrative sample data only.
    */
   static async fetchRegionData(regionId: string): Promise<RegionDataBundle> {
-    // 1. Simulate network latency (600ms - 1200ms) to show "loading" state
-    const latency = 600 + Math.random() * 600;
-    await new Promise(resolve => setTimeout(resolve, latency));
-
-    // 2. Mock API Response
     const data = REGION_DB[regionId];
-
     if (!data) {
       throw new Error(`Data unavailable for region ID: ${regionId}`);
     }
 
-    // 3. Return a copy to ensure immutability
-    return {
-      ...data,
-      // Retain the sample's stored reference date; loading is not a data refresh.
-      lastUpdated: data.lastUpdated
-    };
+    if (regionId === 'memphis') {
+      try {
+        const live = await fetchMemphisLive();
+        return mergeMemphisLive(data, live);
+      } catch (e) {
+        const reason = e instanceof Error ? e.message : String(e);
+        return unavailableMemphis(data, `Live Census and BLS data could not be loaded (${reason}). Showing sample figures.`);
+      }
+    }
+
+    // Short pause so the loading state doesn't flash for sample regions.
+    await new Promise(resolve => setTimeout(resolve, 300));
+    return { ...data, lastUpdated: data.lastUpdated };
   }
 
   static getAvailableRegions() {
@@ -42,7 +44,12 @@ export class EconomicDataService {
     
     // Header
     rows.push(['SMA ECONOMIC EQUITY EXPORT', `Region: ${data.context.name}`, `Exported: ${new Date().toISOString()}`]);
-    rows.push(['ILLUSTRATIVE SAMPLE DATA - not a live feed or verified current contract listing']);
+    if (data.liveData && data.liveData.status !== 'unavailable') {
+        rows.push([`LIVE GOVERNMENT DATA where marked (retrieved ${data.liveData.fetchedAt}). All other figures are ILLUSTRATIVE SAMPLE DATA.`]);
+        data.liveData.liveSeries.forEach(s => rows.push(['Live', `"${s.label}"`, `"${s.provenance.source}"`, s.provenance.period, s.provenance.url || '']));
+    } else {
+        rows.push(['ILLUSTRATIVE SAMPLE DATA - not a live feed or verified current contract listing']);
+    }
     rows.push([]);
 
     // 1. GAPS & BENCHMARKS
@@ -50,7 +57,7 @@ export class EconomicDataService {
     rows.push(['Metric', 'Black Value', 'White Value', 'Gap Multiplier', 'National Black Avg', 'Source']);
     data.gaps.forEach(g => {
         const gap = (g.whiteValue / g.blackValue).toFixed(2);
-        rows.push([g.category, g.blackValue, g.whiteValue, `${gap}x`, g.nationalBlackAvg, g.source]);
+        rows.push([g.category, g.blackValue, g.whiteValue, `${gap}x`, g.nationalBlackAvg, `"${g.source}"`]);
     });
     rows.push([]);
 
@@ -58,11 +65,15 @@ export class EconomicDataService {
     rows.push(['LABOR MARKET']);
     rows.push(['Metric', 'Black', 'White', 'National Black Avg']);
     rows.push(['Unemployment (U-3)', `${data.laborStats.officialUnemploymentRate}%`, `${data.laborStats.whiteOfficialUnemploymentRate}%`, `${data.laborStats.nationalBlackUnemploymentRate}%`]);
-    rows.push(['Underemployment (U-6)', `${data.laborStats.underemploymentRate}%`, `${data.laborStats.whiteUnderemploymentRate}%`, 'N/A']);
+    rows.push(['Underemployment (U-6) - SAMPLE', `${data.laborStats.underemploymentRate}%`, `${data.laborStats.whiteUnderemploymentRate}%`, 'N/A']);
+    if (data.metroJobs) {
+        rows.push(['Metro unemployment, all workers (BLS)', `${data.metroJobs.unemploymentRate}%`, data.metroJobs.unemploymentPeriod]);
+        rows.push(['Metro total nonfarm jobs, thousands (BLS)', data.metroJobs.jobsThousands, data.metroJobs.jobsPeriod]);
+    }
     rows.push([]);
 
     // 3. SECTOR OPPORTUNITIES
-    rows.push(['SECTOR OPPORTUNITIES & PROCUREMENT']);
+    rows.push(['SECTOR OPPORTUNITIES & PROCUREMENT - SAMPLE']);
     rows.push(['Sector', 'Demand', 'Leakage %', 'Active RFPs']);
     data.sectors.forEach(s => {
         rows.push([s.name, s.regionalDemand, `${s.netLeakagePct}%`, s.activeRFPs.length]);

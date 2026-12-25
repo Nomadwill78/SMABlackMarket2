@@ -1,10 +1,21 @@
+/** Where a figure came from. `live` means it was pulled from a government API on this visit. */
+export interface Provenance {
+  live: boolean;
+  source: string; // e.g. "U.S. Census Bureau, ACS 1-Year (Table S2301)"
+  period: string; // e.g. "2024" or "Oct 2026"
+  url?: string;   // public API endpoint the figure came from
+}
+
 export interface EconomicIndicator {
   id: string;
   label: string;
   value: string | number;
   trend: 'up' | 'down' | 'flat';
   trendLabel: string;
+  /** Overrides the badge colour when "up" is good news (e.g. income). */
+  trendTone?: 'good' | 'bad' | 'neutral';
   context: string;
+  provenance?: Provenance;
 }
 
 export interface LaborStats {
@@ -85,12 +96,13 @@ export interface GapMetric {
   nationalBlackAvg: number; // New Benchmark
   unit: string;
   source: string;
+  provenance?: Provenance;
 }
 
 export interface GeographicHotspot {
   id: string;
   name: string;
-  type: 'Census Tract' | 'Neighborhood' | 'County';
+  type: 'Census Tract' | 'Neighborhood' | 'County' | 'ZIP Code' | 'City';
   population: number;
   unemploymentRate: number;
   medianIncome: number;
@@ -109,6 +121,7 @@ export interface HistoricalTrend {
   label: string;
   unit: string; // "%" or "$"
   series: HistoricalPoint[];
+  provenance?: Provenance;
 }
 
 export interface RegionContext {
@@ -136,4 +149,61 @@ export interface RegionDataBundle {
   historicalTrends: HistoricalTrend[];
   sourceMetadata: SourceMetadata; // Data Freshness
   lastUpdated: string;
+  laborProvenance?: Provenance;    // LFPR + U-3 by race
+  hotspotsProvenance?: Provenance;
+  metroJobs?: MetroJobs;
+  liveData?: LiveDataStatus;
+}
+
+export interface MetroJobs {
+  unemploymentRate: number;      // all workers, %
+  unemploymentPeriod: string;    // e.g. "Oct 2026"
+  jobsThousands: number;         // total nonfarm employment, thousands
+  jobsPeriod: string;
+  jobsYoYPct: number | null;     // vs same month a year earlier
+  preliminary: boolean;
+  provenance: Provenance;
+}
+
+export interface LiveDataStatus {
+  status: 'live' | 'partial' | 'unavailable';
+  fetchedAt: string | null;
+  liveSeries: { label: string; provenance: Provenance }[];
+  sampleItems: string[];
+  note?: string;
+}
+
+// ---- Response shape of /api/memphis-live (server function) ----
+export interface LiveValue<T> {
+  value: T;
+  source: string;
+  period: string;
+  url: string;
+}
+
+export interface LiveHotspot {
+  id: string;
+  name: string;
+  type: 'ZIP Code' | 'City';
+  population: number;
+  unemploymentRate: number;
+  medianIncome: number;
+  homeOwnershipRate: number;
+}
+
+export interface LiveMemphisResponse {
+  fetchedAt: string;
+  population?: LiveValue<{ total: number; blackPct: number }>;
+  unemployment?: LiveValue<{ black: number; white: number; nationalBlack: number | null; priorBlack: number | null; priorYear: number | null }>;
+  participation?: LiveValue<{ black: number; white: number }>;
+  income?: LiveValue<{ black: number; white: number; nationalBlack: number | null; priorBlack: number | null; priorYear: number | null }>;
+  homeownership?: LiveValue<{ black: number; white: number; nationalBlack: number | null }>;
+  business?: LiveValue<{ blackFirms: number; totalFirms: number; sharePct: number; priorSharePct: number | null; priorYear: number | null }>;
+  trends?: {
+    unemployment?: LiveValue<HistoricalPoint[]>;
+    income?: LiveValue<HistoricalPoint[]>;
+  };
+  hotspots?: LiveValue<LiveHotspot[]>;
+  metroJobs?: LiveValue<{ unemploymentRate: number; unemploymentPeriod: string; jobsThousands: number; jobsPeriod: string; jobsYoYPct: number | null; preliminary: boolean }>;
+  errors: string[];
 }

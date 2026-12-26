@@ -47,8 +47,11 @@ async function fetchJson(url: string, init?: RequestInit): Promise<any> {
   try {
     const res = await fetch(url, { ...init, signal: ctrl.signal });
     const text = await res.text();
-    if (/<title>\s*Missing Key\s*<\/title>/i.test(text) || /Invalid Key/i.test(text.slice(0, 400))) {
-      throw new Error('KEY: the Census Bureau API requires an API key for data requests; set CENSUS_API_KEY in Vercel');
+    if (/<title>\s*Missing Key\s*<\/title>/i.test(text)) {
+      throw new Error('KEY: missing');
+    }
+    if (/<title>\s*Invalid Key\s*<\/title>/i.test(text) || /invalid key/i.test(text.slice(0, 600))) {
+      throw new Error('KEY: invalid');
     }
     if (!res.ok) throw new Error(`${res.status} ${text.slice(0, 160)}`);
     try {
@@ -70,7 +73,7 @@ function censusUrl(path: string, params: Record<string, string>): string {
 }
 
 function withKey(url: string): string {
-  const key = env('CENSUS_API_KEY');
+  const key = env('CENSUS_API_KEY')?.trim();
   return key ? `${url}&key=${encodeURIComponent(key)}` : url;
 }
 
@@ -382,8 +385,15 @@ export async function buildMemphisLive(): Promise<LiveMemphisResponse> {
   const keyErrs = rawErrors.filter(e => e.includes('KEY:'));
   if (keyErrs.length) {
     const rest = rawErrors.filter(e => !e.includes('KEY:') && !/no usable year found/.test(e));
-    out.errors = ['Census: the Census Bureau API requires an API key for data requests. Add CENSUS_API_KEY in Vercel and redeploy.', ...rest];
+    const msg = keyErrs.some(e => e.includes('KEY: invalid'))
+      ? 'Census: the Census Bureau rejected the API key (it may not be activated yet from the Census email, or was copied with extra characters).'
+      : env('CENSUS_API_KEY')
+        ? 'Census: the Census Bureau says no key was sent.'
+        : 'Census: the Census Bureau API requires an API key for data requests, and CENSUS_API_KEY is not set for this deployment.';
+    out.errors = [msg, ...rest];
   }
+  // Whether keys are configured (never their values), to help diagnose setup.
+  out.keys = { census: Boolean(env('CENSUS_API_KEY')), bls: Boolean(env('BLS_API_KEY')) };
   return out;
 }
 

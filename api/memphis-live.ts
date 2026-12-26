@@ -41,7 +41,18 @@ const env = (name: string): string | undefined => {
 
 // ---------- helpers ----------
 
+/** One retry for a timeout or a server error, which the Census API gives now and then under load. */
 async function fetchJson(url: string, init?: RequestInit): Promise<any> {
+  try {
+    return await fetchJsonOnce(url, init);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (/abort|^5\d\d|fetch failed/i.test(msg)) return fetchJsonOnce(url, init);
+    throw e;
+  }
+}
+
+async function fetchJsonOnce(url: string, init?: RequestInit): Promise<any> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {

@@ -204,6 +204,7 @@ export interface LiveMemphisResponse {
     income?: LiveValue<HistoricalPoint[]>;
   };
   hotspots?: LiveValue<LiveHotspot[]>;
+  keys?: { census: boolean; bls: boolean };
   metroJobs?: LiveValue<{ unemploymentRate: number; unemploymentPeriod: string; jobsThousands: number; jobsPeriod: string; jobsYoYPct: number | null; preliminary: boolean }>;
   errors: string[];
 }

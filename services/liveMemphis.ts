@@ -183,9 +183,11 @@ export function mergeMemphisLive(base: RegionDataBundle, live: LiveMemphisRespon
       ...(!live.hotspots ? ['Neighborhood hotspots'] : []),
       ...(!live.metroJobs ? ['Metro jobs and unemployment (BLS)'] : []),
     ],
-    note: live.errors.some(e => e.includes('requires an API key'))
-      ? 'Census Bureau figures are waiting on a free Census API key. Until it is added, those cards show sample values.'
-      : live.errors.length ? `${live.errors.length} source(s) could not be reached; those figures show sample values.` : undefined,
+    note: live.errors.some(e => e.startsWith('Census:') && /key/i.test(e))
+      ? 'Census Bureau figures are waiting on a working Census API key. Until then, those cards show sample values.'
+      : live.errors.some(e => !/^ACS \d{4}:/.test(e))
+        ? `${live.errors.filter(e => !/^ACS \d{4}:/.test(e)).length} source(s) could not be reached; those figures show sample values.`
+        : live.errors.length ? 'One or more past years could not be loaded, so the trend charts may skip a year.' : undefined,
   };
   b.lastUpdated = live.fetchedAt;
   return b;

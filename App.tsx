@@ -9,6 +9,8 @@ import CapitalBarriers from './components/CapitalBarriers';
 import GeographicDrilldown from './components/GeographicDrilldown';
 import TrendAnalysis from './components/TrendAnalysis';
 import DataStatus from './components/DataStatus';
+import SourceBadge from './components/SourceBadge';
+import MetroJobsPulse from './components/MetroJobsPulse';
 import CostOfCapitalCalculator from './components/CostOfCapitalCalculator';
 import IndustryDeepDive from './components/IndustryDeepDive';
 
@@ -90,11 +92,10 @@ const App: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
       
-      {/* Sample Data Status Bar */}
+      {/* Data Status Bar: live vs sample */}
       <DataStatus 
         isLoading={isLoading} 
-        lastUpdated={data?.lastUpdated || null} 
-        metadata={data?.sourceMetadata}
+        liveData={data?.liveData}
       />
 
       {/* Header */}
@@ -207,8 +208,12 @@ const App: React.FC = () => {
         {isLoading && (
             <div className="flex flex-col items-center justify-center py-20 animate-fade-in">
                 <Loader2 size={40} className="text-indigo-600 animate-spin mb-4" />
-                <h3 className="text-lg font-medium text-slate-600">Loading sample data...</h3>
-                <p className="text-sm text-slate-400">Preparing illustrative figures for {availableRegions.find(r => r.id === regionId)?.name}. These are sample values, not a live government feed.</p>
+                <h3 className="text-lg font-medium text-slate-600">Loading data...</h3>
+                <p className="text-sm text-slate-400">
+                  {regionId === 'memphis'
+                    ? 'Getting the latest Census Bureau and BLS figures for Memphis. Figures without a live source will show as sample.'
+                    : `Preparing illustrative sample figures for ${availableRegions.find(r => r.id === regionId)?.name}. These are not a live government feed.`}
+                </p>
             </div>
         )}
 
@@ -243,27 +248,34 @@ const App: React.FC = () => {
                                                 <div className="flex items-baseline gap-3 mb-2">
                                                     <span className="text-4xl font-mono font-medium text-gray-900 tracking-tight">{indicator.value}</span>
                                                     <span className={`text-xs font-bold px-2 py-1 rounded-full flex items-center gap-1 ${
-                                                        indicator.trend === 'up' ? 'bg-red-50 text-red-600' : 
-                                                        indicator.trend === 'down' ? 'bg-emerald-50 text-emerald-600' : 'bg-gray-50 text-gray-600'
+                                                        (indicator.trendTone ?? (indicator.trend === 'up' ? 'bad' : indicator.trend === 'down' ? 'good' : 'neutral')) === 'bad' ? 'bg-red-50 text-red-600' :
+                                                        (indicator.trendTone ?? (indicator.trend === 'up' ? 'bad' : indicator.trend === 'down' ? 'good' : 'neutral')) === 'good' ? 'bg-emerald-50 text-emerald-600' : 'bg-gray-50 text-gray-600'
                                                     }`}>
                                                         {indicator.trendLabel}
                                                     </span>
                                                 </div>
-                                                <p className="text-sm text-gray-500 mt-2 font-medium border-t border-gray-100 pt-3">{indicator.context}</p>
+                                                <div className="mt-2 border-t border-gray-100 pt-3 space-y-2">
+                                                    <SourceBadge provenance={indicator.provenance} />
+                                                    <p className="text-sm text-gray-500 font-medium">{indicator.context}</p>
+                                                </div>
                                             </div>
                                         </div>
                                     ))}
                                 </div>
                                 
+                                {/* BLS metro jobs (Memphis live data only) */}
+                                {data.metroJobs && <MetroJobsPulse jobs={data.metroJobs} metroName={data.context.name} />}
+
                                 {/* Geographic Deep Dive */}
                                 <GeographicDrilldown 
                                     hotspots={data.hotspots} 
                                     metroStats={data.laborStats}
                                     metroName={data.context.name}
+                                    provenance={data.hotspotsProvenance}
                                 />
 
                                 {/* Labor Market Deep Dive */}
-                                <LaborMarketAnalysis stats={data.laborStats} />
+                                <LaborMarketAnalysis stats={data.laborStats} provenance={data.laborProvenance} />
 
                                 <SectorOpportunities sectors={data.sectors} />
 

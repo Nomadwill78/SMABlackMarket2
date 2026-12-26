@@ -1,5 +1,6 @@
 import React from 'react';
 import { CapitalMetrics } from '../types';
+import SourceBadge from './SourceBadge';
 import { Ban, DollarSign, AlertCircle, Lock, TrendingUp } from 'lucide-react';
 
 interface CapitalBarriersProps {
@@ -20,7 +21,7 @@ const CapitalBarriers: React.FC<CapitalBarriersProps> = ({ data }) => {
         <div className="bg-slate-900 p-6 border-b border-slate-800">
              <div className="flex items-center gap-3 mb-2">
                 <Lock className="text-red-400" size={24} />
-                <h2 className="text-xl font-bold text-white">Barriers to Capital</h2>
+                <h2 className="text-xl font-bold text-white flex items-center gap-2">Barriers to Capital <SourceBadge provenance={{ live: false, source: 'Sample figures for illustration, not from the Small Business Credit Survey', period: 'n/a' }} /></h2>
              </div>
              <p className="text-slate-400 text-sm">
                 Visualizing the "Black Tax": Higher denial rates, smaller loans, and higher costs of capital.

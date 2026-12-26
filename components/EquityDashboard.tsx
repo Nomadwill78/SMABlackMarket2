@@ -1,5 +1,6 @@
 import React from 'react';
 import { GapMetric } from '../types';
+import SourceBadge from './SourceBadge';
 import { Home, Briefcase, DollarSign } from 'lucide-react';
 
 interface EquityDashboardProps {
@@ -56,7 +57,7 @@ const EquityDashboard: React.FC<EquityDashboardProps> = ({ data }) => {
                             <DollarSign size={24} />
                         </div>
                         <div>
-                            <h3 className="font-bold text-xl text-gray-900">Median Net Worth</h3>
+                            <h3 className="font-bold text-xl text-gray-900 flex items-center gap-2">Median Net Worth <SourceBadge provenance={netWorth.provenance} /></h3>
                             <div className="text-sm text-gray-500">The primary indicator of intergenerational resilience</div>
                         </div>
                     </div>
@@ -102,7 +103,7 @@ const EquityDashboard: React.FC<EquityDashboardProps> = ({ data }) => {
                         <Home size={24} />
                     </div>
                     <div>
-                        <h3 className="font-bold text-xl text-gray-900">Homeownership Rate</h3>
+                        <h3 className="font-bold text-xl text-gray-900 flex items-center gap-2">Homeownership Rate <SourceBadge provenance={homeOwner.provenance} /></h3>
                          <div className="text-sm text-gray-500">Access to the #1 wealth building asset</div>
                     </div>
                 </div>
@@ -140,7 +141,7 @@ const EquityDashboard: React.FC<EquityDashboardProps> = ({ data }) => {
                     <Briefcase size={24} />
                 </div>
                 <div>
-                    <h3 className="font-bold text-xl text-gray-900">Business Equity (Valuation)</h3>
+                    <h3 className="font-bold text-xl text-gray-900 flex items-center gap-2">Business Equity (Valuation) <SourceBadge provenance={bizEquity.provenance} /></h3>
                     <div className="text-sm text-gray-500">The end result of capital access barriers</div>
                 </div>
             </div>

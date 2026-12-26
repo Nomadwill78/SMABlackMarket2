@@ -1,14 +1,17 @@
 import React from 'react';
-import { LaborStats } from '../types';
+import { LaborStats, Provenance } from '../types';
+import SourceBadge from './SourceBadge';
 import { Users, AlertTriangle, HelpCircle } from 'lucide-react';
 
 interface LaborMarketAnalysisProps {
   stats: LaborStats;
+  provenance?: Provenance;
 }
 
-const LaborMarketAnalysis: React.FC<LaborMarketAnalysisProps> = ({ stats }) => {
+const LaborMarketAnalysis: React.FC<LaborMarketAnalysisProps> = ({ stats, provenance }) => {
   const hiddenUnemployedRate = (stats.underemploymentRate - stats.officialUnemploymentRate).toFixed(1);
   const participationGap = (stats.whiteLaborForceParticipationRate - stats.laborForceParticipationRate).toFixed(1);
+  const sampleBadge = provenance ? { live: false, source: 'Sample figure: underemployment by race is not published for metro areas', period: 'n/a' } : undefined;
   const u6GapMultiplier = (stats.underemploymentRate / stats.whiteUnderemploymentRate).toFixed(1);
 
   return (
@@ -20,10 +23,14 @@ const LaborMarketAnalysis: React.FC<LaborMarketAnalysisProps> = ({ stats }) => {
             <h2 className="text-lg font-bold text-slate-800">Labor Market Exclusion</h2>
           </div>
           <p className="text-sm text-slate-500">Measuring the structural gap in workforce participation.</p>
+          {provenance?.live && (
+            <p className="text-xs text-slate-500 mt-2">Participation and official unemployment: {provenance.source}, {provenance.period}. Underemployment (U-6) is a sample figure.</p>
+          )}
         </div>
         
         {/* Participation Metric */}
         <div className="bg-slate-50 px-4 py-2 rounded-lg border border-slate-200 text-right">
+             <div className="flex justify-end mb-1"><SourceBadge provenance={provenance} /></div>
              <div className="text-xs font-bold text-slate-500 uppercase tracking-wide">Black Participation (LFPR)</div>
              <div className="flex items-baseline justify-end gap-2">
                  <div className="text-2xl font-bold text-slate-900">{stats.laborForceParticipationRate}%</div>
@@ -43,6 +50,7 @@ const LaborMarketAnalysis: React.FC<LaborMarketAnalysisProps> = ({ stats }) => {
                 <h3 className="text-sm font-bold text-slate-500 mb-2 flex items-center gap-2">
                     Official Rate (U-3)
                     <HelpCircle size={14} className="text-slate-400" />
+                    <SourceBadge provenance={provenance} />
                 </h3>
                 
                 {/* Chart */}
@@ -78,6 +86,7 @@ const LaborMarketAnalysis: React.FC<LaborMarketAnalysisProps> = ({ stats }) => {
                     <h3 className="text-sm font-bold text-red-800 flex items-center gap-2">
                         <AlertTriangle size={16} />
                         True Economic Exclusion (U-6)
+                        <SourceBadge provenance={sampleBadge} />
                     </h3>
                     <span className="bg-red-200 text-red-800 text-xs font-bold px-2 py-1 rounded">
                         {u6GapMultiplier}x Disparity
@@ -121,6 +130,7 @@ const LaborMarketAnalysis: React.FC<LaborMarketAnalysisProps> = ({ stats }) => {
                  <div className="bg-slate-200 p-1 rounded text-slate-600 shrink-0 font-bold">Analysis</div>
                  <p>
                     <strong>The "Missing" Workforce:</strong> The {participationGap}% gap in participation combined with a {u6GapMultiplier}x higher underemployment rate suggests that roughly {hiddenUnemployedRate}% of the Black workforce is utilized below their capacity due to structural barriers.
+                    {provenance?.live && ' (This estimate uses the sample U-6 figure, so treat it as illustrative.)'}
                  </p>
             </div>
         </div>

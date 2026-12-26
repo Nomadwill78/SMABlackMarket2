@@ -1,14 +1,16 @@
 import React from 'react';
-import { GeographicHotspot, LaborStats } from '../types';
+import { GeographicHotspot, LaborStats, Provenance } from '../types';
+import SourceBadge from './SourceBadge';
 import { Map, AlertCircle, Target } from 'lucide-react';
 
 interface GeographicDrilldownProps {
   hotspots: GeographicHotspot[];
   metroStats: LaborStats;
   metroName: string;
+  provenance?: Provenance;
 }
 
-const GeographicDrilldown: React.FC<GeographicDrilldownProps> = ({ hotspots, metroStats, metroName }) => {
+const GeographicDrilldown: React.FC<GeographicDrilldownProps> = ({ hotspots, metroStats, metroName, provenance }) => {
   const formatCurrency = (val: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(val);
 
   return (
@@ -17,10 +19,16 @@ const GeographicDrilldown: React.FC<GeographicDrilldownProps> = ({ hotspots, met
         <div className="flex items-center gap-3 mb-2">
           <Map className="text-amber-400" />
           <h2 className="text-xl font-bold">Geographic Drill-Down: Neighborhood Hotspots</h2>
+          <SourceBadge provenance={provenance} className="ml-auto" />
         </div>
         <p className="text-indigo-200 text-sm">
           Averages hide the truth. While {metroName} has a Black unemployment rate of {metroStats.officialUnemploymentRate}%, specific neighborhoods face crisis-level conditions requiring targeted intervention.
         </p>
+        {provenance?.live && (
+          <p className="text-indigo-200 text-xs mt-2">
+            Neighborhood figures cover all residents (every race), from the {provenance.source}, {provenance.period}. ZIP codes are the closest Census areas to these neighborhoods. Policy targets are SMA's own suggestions.
+          </p>
+        )}
       </div>
 
       <div className="p-6">
@@ -61,7 +69,7 @@ const GeographicDrilldown: React.FC<GeographicDrilldownProps> = ({ hotspots, met
                                 <div 
                                     className="absolute top-0 bottom-0 w-0.5 bg-slate-400 z-10" 
                                     style={{ left: `${Math.min(metroStats.officialUnemploymentRate * 2.5, 100)}%` }} 
-                                    title={`Metro Avg: ${metroStats.officialUnemploymentRate}%`}
+                                    title={`Metro Black unemployment: ${metroStats.officialUnemploymentRate}%`}
                                 ></div>
                                 {/* Bar */}
                                 <div 
@@ -71,7 +79,7 @@ const GeographicDrilldown: React.FC<GeographicDrilldownProps> = ({ hotspots, met
                             </div>
                         </div>
                         <div className="text-[10px] text-slate-400 mt-1">
-                            {Number(unemploymentGap) > 0 ? `+${unemploymentGap}% vs Metro` : `${unemploymentGap}% vs Metro`}
+                            {Number(unemploymentGap) > 0 ? `+${unemploymentGap} pts vs metro Black rate` : `${unemploymentGap} pts vs metro Black rate`}
                         </div>
                     </td>
                     <td className="py-4">
